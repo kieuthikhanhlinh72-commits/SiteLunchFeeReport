@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tiền ăn trưa site</title>
+<style>
+:root {
+  color-scheme: light;
+  /* Xanh Daewoo E&C: đậm PANTONE 295C (~#002855), nhạt PANTONE 292C (~#69B3E7) */
+  --brand:#002855; --brand2:#0b4f94; --head:#002855; --focus:#1f77c4;
+  --page:#f2f7fc; --surface:#ffffff; --ink:#10233b; --ink2:#55677d; --grid:#e1e9f1; --axis:#b4c3d3;
+  --line:rgba(0,40,85,.14); --hover:rgba(0,40,85,.07);
+  --in:#002855; --out:#69b3e7; --trend:#002855; --market:#69b3e7; --rice:#2a6fb5;
+  --critical:#dc3c3d; --warning:#fbb315; --good:#0aac23;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --brand:#0d3a6b; --brand2:#14558f; --head:#a9d6f5; --focus:#69b3e7;
+    --page:#071322; --surface:#0f2036; --ink:#eaf2fa; --ink2:#9db1c7; --grid:#1f3550; --axis:#3a5474;
+    --line:rgba(255,255,255,.10); --hover:rgba(255,255,255,.06);
+    --in:#4a90d9; --out:#b5dcf7; --trend:#69b3e7; --market:#b5dcf7; --rice:#2f6299;
+  }
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1200px; margin:0 auto; padding:0 20px; }
+header { padding:20px max(20px, calc((100% - 1200px) / 2 + 20px)); background:linear-gradient(100deg,var(--brand) 35%,var(--brand2)); color:#fff; display:flex; flex-wrap:wrap; gap:4px 24px; align-items:baseline; justify-content:space-between; }
+h1 { font-size:24px; line-height:1.25; margin:0; font-weight:650; }
+h2 { font-size:18px; margin:36px 0 12px; font-weight:650; color:var(--head); }
+h3 { font-size:15px; margin:0; font-weight:600; }
+.muted, .sub { color:var(--ink2); }
+.sub { font-size:13px; margin:2px 0 12px; }
+#sync { font-size:13px; color:#cfe4f6; }
+#sync b, #sync .flag { font-weight:600; color:#fff; }
+.hright { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; }
+#btnAuto { display:inline-flex; align-items:center; gap:8px; font-size:13px; font-weight:600; background:#fbb315; border-color:#fbb315; color:#10233b; }
+#btnAuto:hover { background:#ffc74a; } #btnAuto:focus-visible { outline-color:#fff; }
+#btnAuto.on { background:transparent; border-color:rgba(255,255,255,.55); color:#fff; } #btnAuto.on:hover { background:rgba(255,255,255,.14); }
+#btnAuto.on::before { content:""; width:9px; height:9px; border-radius:50%; background:#3ddc62; }
+#btnAuto[hidden] { display:none; }
+#btnLang { flex:none; display:inline-flex; gap:2px; padding:3px; background:transparent; border-color:rgba(255,255,255,.55); color:#fff; font-size:13px; font-weight:600; }
+#btnLang:hover { background:rgba(255,255,255,.14); } #btnLang:focus-visible { outline-color:#fff; }
+#btnLang span { padding:4px 9px; border-radius:4px; }
+html[lang=vi] #btnLang [data-l=vi], html[lang=en] #btnLang [data-l=en] { background:#fff; color:#002855; }
+#btnPrint { background:var(--brand); border-color:var(--brand); color:#fff; }
+#btnPrint:hover { background:var(--brand2); }
+.filters { position:sticky; top:0; z-index:5; background:var(--page); padding:14px 0 12px; display:flex; flex-wrap:wrap; gap:10px 14px; align-items:end; border-bottom:1px solid var(--line); }
+label.f { display:grid; gap:3px; font-size:13px; color:var(--ink2); }
+select, input, button { font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--axis); border-radius:6px; padding:7px 10px; min-height:38px; }
+button { cursor:pointer; }
+button:hover, select:hover { background-color:var(--hover); }
+:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.filters .end { margin-left:auto; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:16px 18px; min-width:0; }
+.tiles { display:grid; grid-template-columns:1.5fr repeat(3,1fr); gap:12px; margin-top:16px; }
+.tile .k { font-size:13px; color:var(--ink2); }
+.tile .v { font-size:21px; font-weight:600; line-height:1.3; margin:2px 0; white-space:nowrap; }
+.tile .d { font-size:13px; color:var(--ink2); }
+.tile.hero { grid-row:span 2; display:flex; flex-direction:column; justify-content:center; }
+.tile.hero { background:var(--brand); border-color:var(--brand); color:#fff; }
+.tile.hero .k, .tile.hero .d { color:#cfe4f6; } .tile.hero .flag { color:#fff; }
+.tile.hero .v { font-size:clamp(30px,3.6vw,42px); line-height:1.15; margin:6px 0; }
+.flag { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--ink); }
+.flag svg { flex:none; }
+.note { margin-top:12px; font-size:14px; display:flex; gap:8px; align-items:flex-start; }
+.note svg { flex:none; margin-top:3px; }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.stack { display:grid; gap:12px; }
+.stack > *, .grid2 > * { min-width:0; }
+.insights { margin:0; padding-left:20px; max-width:80ch; }
+.insights li { margin:5px 0; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 18px; font-size:13px; color:var(--ink2); margin-bottom:6px; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; }
+svg.chart { display:block; width:100%; height:auto; overflow:visible; }
+svg.chart text { font-size:12px; fill:var(--ink2); font-variant-numeric:tabular-nums; }
+svg.chart text.val { fill:var(--ink); font-weight:600; }
+.band { fill:transparent; cursor:default; }
+.band.pick { cursor:pointer; }
+.band:hover, .band:focus { fill:var(--hover); outline:none; }
+.band.sel { fill:var(--hover); }
+.seg { display:flex; gap:2px; height:28px; }
+.seg div { border-radius:4px; font-size:13px; line-height:28px; padding-left:8px; white-space:nowrap; min-width:3px; }
+#tip { position:fixed; z-index:20; pointer-events:none; background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,.16); padding:8px 11px; font-size:13px; max-width:290px; display:none; }
+#tip b { display:block; margin-bottom:2px; }
+#tip span { display:flex; justify-content:space-between; gap:16px; }
+.scroll { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:14px; }
+th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--grid); vertical-align:top; }
+th { font-weight:600; font-size:13px; color:var(--ink2); white-space:nowrap; }
+.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.nw { white-space:nowrap; }
+tr:last-child td { border-bottom:0; }
+th button { border:0; background:none; padding:0; min-height:0; font-weight:600; color:inherit; }
+th button:hover { color:var(--ink); background:none; }
+button.link { border:0; background:none; padding:0; min-height:0; text-align:left; text-decoration:underline; text-decoration-color:var(--axis); text-underline-offset:3px; }
+button.link:hover { text-decoration-color:currentColor; background:none; }
+details { margin-top:12px; }
+summary { cursor:pointer; font-size:14px; color:var(--ink2); }
+summary:hover { color:var(--ink); }
+.toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:8px; }
+.toolbar input { flex:0 1 280px; min-width:0; }
+.checks { list-style:none; margin:0; padding:0; }
+.checks li { display:grid; grid-template-columns:18px 72px 1fr; gap:4px 10px; padding:10px 0; border-bottom:1px solid var(--grid); }
+.checks li:last-child { border-bottom:0; }
+.checks svg { margin-top:4px; }
+dialog { background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:12px; padding:20px; width:min(560px,calc(100vw - 32px)); max-height:85vh; }
+dialog::backdrop { background:rgba(0,0,0,.4); }
+.dhead { display:flex; justify-content:space-between; gap:16px; align-items:start; margin-bottom:6px; }
+footer { height:48px; }
+#empty { padding:60px 0; text-align:center; }
+#lock { max-width:380px; margin:56px auto; display:grid; gap:12px; } #lock[hidden] { display:none; }
+#lock h2, #lock p { margin:0; } #lock button { background:var(--brand); border-color:var(--brand); color:#fff; font-weight:600; }
+#lock button:hover { background:var(--brand2); } #lock button:disabled { opacity:.7; cursor:default; }
+@media (max-width:860px) {
+  .tiles { grid-template-columns:1fr 1fr; } .tile.hero { grid-column:1/-1; grid-row:auto; }
+  .grid2 { grid-template-columns:1fr; }
+}
+@media (max-width:520px) {
+  main, header { padding-left:14px; padding-right:14px; } .hright { width:100%; justify-content:space-between; }
+  .filters { position:static; } .filters label.f { flex:1 1 90px; min-width:0; } .filters select { width:100%; } .filters .end { margin-left:0; }
+  .tile { padding:12px 13px; } .tile .v { font-size:18px; }
+  .checks li { grid-template-columns:18px 1fr; } .checks li > div { grid-column:2; }
+}
+@page { size:A4; margin:12mm; }
+@media print {
+  :root { color-scheme:light; --page:#fff; --surface:#fff; --ink:#10233b; --ink2:#4b5c70; --grid:#e1e9f1; --axis:#b4c3d3; --line:rgba(0,40,85,.2);
+    --brand:#002855; --brand2:#0b4f94; --head:#002855; --trend:#002855;
+    --in:#002855; --out:#69b3e7; --market:#69b3e7; --rice:#2a6fb5; }
+  * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body { font-size:11px; } main { padding:0; max-width:none; } header { padding:10px 12px; }
+  .filters, .toolbar input, details:not([open]), #tip, dialog, .noprint { display:none !important; }
+  .tiles { grid-template-columns:1.3fr repeat(3,1fr); gap:6px; } .tile.hero { grid-column:auto; grid-row:span 2; }
+  .tile .v { font-size:14px; } .tile.hero .v { font-size:23px; }
+  .card { padding:8px 10px; } .chartcard, .tile, tr { break-inside:avoid; } h2 { margin:16px 0 6px; break-after:avoid; }
+  table { font-size:10.5px; } th, td { padding:3px 6px; } thead { display:table-header-group; }
+  button.link { text-decoration:none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Tiền ăn trưa site</h1>
+  <div class="hright"><div id="sync" role="status">Đang tải dữ liệu…</div>
+    <button id="btnAuto" class="noprint" type="button" hidden></button>
+    <button id="btnLang" class="noprint" type="button"><span data-l="vi">VI</span><span data-l="en">EN</span></button></div>
+</header>
+<main>
+  <div id="empty" class="muted" data-en="No data yet. Double-click “Mở Dashboard.bat” in the Dashboard folder.">Chưa có dữ liệu. Hãy bấm đúp file “Mở Dashboard.bat” trong thư mục Dashboard.</div>
+  <form id="lock" class="card" hidden>
+    <h2 data-en="Enter password">Nhập mật khẩu</h2>
+    <p class="muted" data-en="This report is protected. Ask the person who sent you the link for the password.">Báo cáo này được bảo vệ. Hãy hỏi người gửi link để lấy mật khẩu.</p>
+    <label class="f"><span data-en="Password">Mật khẩu</span><input id="pw" type="password" autocomplete="current-password" required></label>
+    <button id="pwGo">Mở báo cáo</button>
+    <div id="pwErr" role="alert"></div>
+  </form>
+  <div id="app" hidden>
+    <div class="filters">
+      <label class="f"><span data-en="Year">Năm</span><select id="fYear"></select></label>
+      <label class="f"><span data-en="Month">Tháng</span><select id="fMonth"></select></label>
+      <label class="f">Team<select id="fTeam"></select></label>
+      <button class="end" id="btnPrint" data-en="Print report">In báo cáo</button>
+    </div>
+    <div class="tiles" id="tiles"></div>
+    <div id="monthNote"></div>
+
+    <h2 data-en="Highlights">Nhận xét</h2>
+    <ul class="insights" id="insights"></ul>
+
+    <h2 id="hTrend" data-en="Income, spending and fund by month">Thu, chi và quỹ theo tháng</h2>
+    <div class="stack">
+      <div class="card chartcard"><h3 data-en="Income vs spending">Thu so với chi</h3><p class="sub" data-en="Income is member payments plus support. Spending is groceries plus rice. Click a month to see its details.">Thu gồm tiền đóng và hỗ trợ. Chi gồm tiền chợ và tiền gạo. Bấm vào một tháng để xem chi tiết.</p>
+        <div class="legend"><span><i style="background:var(--in)"></i><span data-en="Income">Thu</span></span><span><i style="background:var(--out)"></i><span data-en="Spending">Chi</span></span></div><div id="cFlow"></div></div>
+      <div class="card chartcard"><h3 data-en="Fund balance at month end">Quỹ còn lại cuối tháng</h3><p class="sub" data-en="Red bars below the zero line are months with a negative fund.">Cột đỏ nằm dưới vạch 0 là tháng âm quỹ.</p><div id="cFund"></div></div>
+      <details class="card" style="margin:0"><summary data-en="Show monthly figures table">Xem bảng số liệu theo tháng</summary><div class="scroll" id="tMonths"></div></details>
+    </div>
+
+    <h2 id="hUse"></h2>
+    <div class="stack">
+      <div class="card"><h3 data-en="Where the money went">Tiền chi vào đâu</h3><p class="sub" id="useSub"></p><div id="segUse"></div></div>
+      <div class="card chartcard"><h3 data-en="Daily groceries">Tiền chợ từng ngày</h3><p class="sub" id="daySub"></p><div id="cDays"></div>
+        <details><summary data-en="Show daily table and menus">Xem bảng từng ngày và thực đơn</summary><div class="scroll" id="tDays"></div></details></div>
+      <div class="grid2">
+        <div class="card chartcard"><h3 data-en="Average groceries per cooking day">Tiền chợ trung bình mỗi ngày có nấu</h3><p class="sub" data-en="Rice not included">Chưa gồm tiền gạo</p><div id="cPerDay"></div></div>
+        <div class="card chartcard"><h3 data-en="Average spending per paying member">Chi bình quân mỗi member đóng tiền</h3><p class="sub" data-en="Groceries and rice for the month, divided by the number of members who paid">Tiền chợ và gạo trong tháng, chia cho số member đóng tiền</p><div id="cPerMember"></div></div>
+      </div>
+      <div class="card"><h3 data-en="5 highest-spending days">5 ngày chi cao nhất</h3><div class="scroll" id="tTop"></div></div>
+    </div>
+
+    <h2 id="hMembers"></h2>
+    <div class="card">
+      <div class="toolbar"><input id="q" type="search" placeholder="Tìm tên hoặc ghi chú" aria-label="Tìm member"><span class="muted" id="memCount"></span></div>
+      <div class="scroll" id="tMembers"></div>
+    </div>
+
+    <h2 data-en="Data checks">Kiểm tra dữ liệu</h2>
+    <div class="card"><p class="sub" style="margin-top:0" data-en="The dashboard only flags mismatches. It keeps the Excel figures as they are.">Dashboard chỉ báo chỗ lệch và giữ nguyên số trong file Excel.</p><ul class="checks" id="checks"></ul>
+      <details id="mapBox"><summary id="mapSum"></summary>
+        <p class="sub" style="margin-top:8px" data-en="Short names used up to Mar 2026 and full names used from Apr 2026 are counted as different people. To join their history, open name-map.csv in the Dashboard folder, change “de_xuat” to “xac_nhan” on the correct pairs and save.">Tên viết tắt đến 03/2026 và tên đầy đủ từ 04/2026 đang được tính là hai người. Để ghép lịch sử, mở file name-map.csv trong thư mục Dashboard, đổi “de_xuat” thành “xac_nhan” ở cặp đúng rồi lưu.</p>
+        <div class="scroll" id="tMap"></div></details></div>
+  </div>
+  <footer></footer>
+</main>
+<div id="tip"></div>
+<dialog id="dlgAuto" aria-labelledby="aName"><div class="dhead"><h2 id="aName" style="margin:0" data-en="Auto-update did not start">Chưa bật được tự cập nhật</h2><button id="aClose" data-en="Close">Đóng</button></div>
+  <p data-en="First time using this button: open the Dashboard folder and double-click “Cài nút tự cập nhật.bat” once. After that, just click the button and choose Open when the browser asks.">Lần đầu dùng nút: mở thư mục Dashboard, bấm đúp “Cài nút tự cập nhật.bat” một lần. Từ lần sau chỉ cần bấm nút và chọn Mở khi trình duyệt hỏi.</p>
+  <p class="muted" data-en="Or double-click “Mở Dashboard.bat”, which also turns auto-update on.">Hoặc bấm đúp “Mở Dashboard.bat”, cách này cũng bật tự cập nhật.</p></dialog>
+<dialog id="dlg" aria-labelledby="dName"><div class="dhead"><div><h2 id="dName" style="margin:0"></h2><div class="sub" id="dSub" style="margin:0"></div></div><button id="dClose" data-en="Close">Đóng</button></div><div class="scroll" id="dBody"></div></dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---------- Ngôn ngữ: L('tiếng Việt', 'English') ---------- */
+let lang = 'vi'; try { if (localStorage.getItem('lunchLang') === 'en') lang = 'en'; } catch {}
+const L = (vi, en) => lang === 'en' ? en : vi;
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const grp = n => (Math.round(n) < 0 ? '-' : '') + String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, L('.', ','));
+const vnd = n => n == null ? '—' : grp(n) + L(' đ', ' ₫');
+const dec = (n, p = 1) => n.toFixed(p).replace(/\.0$/, '').replace('.', L(',', '.'));
+const mil = n => dec(n / 1e6) + L(' tr', 'M');
+const pad = n => String(n).padStart(2, '0');
+const lab = q => L(pad(q.m) + '/' + q.y, MON[q.m - 1] + ' ' + q.y);
+const dm = (d, m) => L(pad(d) + '/' + pad(m), d + ' ' + MON[m - 1]);
+const keyOf = s => s.toLowerCase().replace(/\s+/g, '');
+const ICON = {
+  get warn() { return `<svg width="15" height="15" viewBox="0 0 16 16" role="img" aria-label="${L('Cảnh báo', 'Warning')}"><path d="M8 1 15.5 14.5H.5Z" fill="var(--warning)"/><path d="M8 6v4M8 11.6v1.2" stroke="#0b0b0b" stroke-width="1.6"/></svg>`; },
+  get error() { return `<svg width="15" height="15" viewBox="0 0 16 16" role="img" aria-label="${L('Lỗi', 'Error')}"><circle cx="8" cy="8" r="7.5" fill="var(--critical)"/><path d="m5 5 6 6m0-6-6 6" stroke="#fff" stroke-width="1.7"/></svg>`; },
+  get info() { return `<svg width="15" height="15" viewBox="0 0 16 16" role="img" aria-label="${L('Thông tin', 'Info')}"><circle cx="8" cy="8" r="7" fill="none" stroke="var(--ink2)" stroke-width="1.4"/><path d="M8 7v4.4M8 4.4V6" stroke="var(--ink2)" stroke-width="1.6"/></svg>`; }
+};
+const ENC = window.LUNCH_ENC, WEB = !!ENC; // bản đăng web: số liệu đã mã hóa nằm sẵn trong trang, không theo dõi file
+let lockState = '';
+let D = null, M = [], nameTo = new Map();
+const S = { year:'all', key:null, follow:true, team:'all', q:'', sort:'stt', dir:1, person:null };
+let lastStatus = 0;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-en]').forEach(e => { e.dataset.vi ??= e.textContent; e.textContent = L(e.dataset.vi, e.dataset.en); });
+  document.title = L('Tiền ăn trưa site', 'Site Lunch Report');
+  if (!D) { $('title').textContent = document.title; $('sync').textContent = WEB ? '' : L('Đang tải dữ liệu…', 'Loading data…'); }
+  lockText();
+  $('q').placeholder = L('Tìm tên hoặc ghi chú', 'Search name or note'); $('q').setAttribute('aria-label', L('Tìm member', 'Search members'));
+  $('btnLang').title = L('Switch to English', 'Chuyển sang tiếng Việt'); $('btnLang').setAttribute('aria-label', 'VI / EN: ' + $('btnLang').title);
+}
+function lockText() {
+  $('pwGo').textContent = lockState === 'busy' ? L('Đang mở…', 'Opening…') : L('Mở báo cáo', 'Open report');
+  $('pwGo').disabled = lockState === 'busy';
+  $('pwErr').innerHTML = lockState === 'wrong' ? `<span class="flag">${ICON.error}${L('Mật khẩu không đúng. Hãy thử lại.', 'Wrong password. Please try again.')}</span>`
+    : lockState === 'old' ? `<span class="flag">${ICON.error}${L('Trình duyệt này không mở được. Hãy dùng link https và trình duyệt mới hơn.', 'This browser cannot open the report. Use the https link and a newer browser.')}</span>` : '';
+}
+$('btnLang').onclick = () => {
+  lang = L('en', 'vi'); try { localStorage.setItem('lunchLang', lang); } catch {}
+  tipEl.style.display = 'none'; applyLang(); if (D && M.length) render(); sync();
+};
+applyLang();
+
+/* Câu kiểm tra do cap-nhat.ps1 viết bằng tiếng Việt; câu nào không có trong bảng thì giữ nguyên */
+const EN_EXACT = {
+  'Thiếu tháng':'Missing month', 'Tổng member khác "Đóng mới"':'Member total differs from "Đóng mới" (new payments)', 'Tổng ngày khác "Tổng chi"':'Daily total differs from "Tổng chi" (total spent)',
+  'Thiếu "Còn dư quỹ"':'Missing "Còn dư quỹ" (fund balance)', 'Số dư sai công thức':'Balance does not add up', 'Dư đầu tháng không khớp tháng trước':'Opening balance does not match previous month',
+  'Khoản chi không gắn ngày':'Expense without a date', 'Lưu ý khi đọc file':'Note from reading the file', 'Bỏ qua file':'File skipped', 'Trùng tháng':'Duplicate month',
+  'File lỗi, đang dùng số liệu cũ':'File error, showing earlier figures', 'File lỗi, chưa có số liệu':'File error, no figures yet',
+  'Cùng vị trí trong danh sách 03/2026 và 04/2026, cùng team':'Same position in the Mar 2026 and Apr 2026 lists, same team', 'Cách viết khác của cùng tên, các tháng nối tiếp nhau':'Another spelling of the same name, in consecutive months',
+  'CẦN XEM KỸ: tên ngắn, chỉ suy từ các tháng nối tiếp':'CHECK CAREFULLY: short name, inferred only from consecutive months', 'CẦN XEM KỸ: khác họ, có thể gõ nhầm':'CHECK CAREFULLY: different family name, possibly a typo', 'Chỉ khác dấu hoặc viết tắt':'Differs only in accents or abbreviation'
+};
+const EN_RULES = [
+  [/Không có file nào giữa tháng (\S+) và (\S+)\.$/, 'No file between $1 and $2.'],
+  [/Cộng danh sách: /, 'Member list adds up to: '], [/Cộng theo ngày: /, 'Days add up to: '], [/Tính lại: /, 'Recalculated: '], [/Bảng kê ghi: /, 'Statement shows: '], [/Lệch (?=-?\d)/, 'Difference: '],
+  [/Công thức Tổng thu trong file bỏ sót: /, 'The total formula in the file leaves out: '],
+  [/^Bảng kê không có số dư cuối tháng\.$/, 'The statement has no month-end balance.'],
+  [/^Cuối tháng (\S+) còn (.+?), nhưng "Dư tháng trước" của (\S+) để trống\.$/, '$1 closed with $2, but the opening balance ("Dư tháng trước") of $3 is blank.'],
+  [/^Cuối tháng (\S+) còn (.+?), nhưng "Dư tháng trước" của (\S+) ghi (.+)\.$/, '$1 closed with $2, but the opening balance ("Dư tháng trước") of $3 shows $4.'],
+  [/^Đã bỏ qua sheet ẩn (".*")\.$/, 'Skipped hidden sheet $1.'], [/^Tên sheet (".*") không khớp tháng của file\.$/, 'Sheet name $1 does not match the month of the file.'],
+  [/^Số tiền của (.+) không phải dạng số: (".*")\.$/, 'The amount for $1 is not a number: $2.'],
+  [/^(".*") không có tháng dạng MM\.YYYY trong tên\.$/, '$1 has no month in MM.YYYY form in its name.'], [/^Có nhiều file cho cùng tháng; dùng file sửa gần nhất\.$/, 'Several files for the same month; using the most recently changed one.'],
+  [/Không mở được file \(file hỏng, có mật khẩu hoặc chưa lưu xong\)\. Sẽ tự thử lại\.$/, 'Could not open the file (damaged, password-protected or still being saved). Will retry automatically.'],
+  [/Không tìm thấy sheet (".*")$/, 'Sheet $1 not found'], [/Không tìm thấy dòng tiêu đề "Ngày" trong bảng kê$/, 'Header row "Ngày" (date) not found in the statement'],
+  [/Không tìm thấy số tiền ở dòng "Tổng thu"$/, 'No amount found on the "Tổng thu" (total income) row'], [/Không tìm thấy cột (".*") trong bảng kê$/, 'Column $1 not found in the statement'], [/Không tìm thấy cột (".*") trong danh sách nộp tiền$/, 'Column $1 not found in the payment list']
+];
+function tr(s) {
+  if (lang !== 'en' || !s) return s;
+  if (EN_EXACT[s]) return EN_EXACT[s];
+  const t = EN_RULES.reduce((x, [a, b]) => x.replace(a, b), s);
+  return t.replace(/(-?\d{1,3}(?:\.\d{3})*) đ(?![\p{L}])/gu, (_, n) => n.replace(/\./g, ',') + ' ₫').replace(/(?<![\d/])(0[1-9]|1[0-2])\/(20\d{2})(?!\d)/g, (_, m, y) => MON[m - 1] + ' ' + y);
+}
+
+/* ---------- Nhận dữ liệu ---------- */
+window.onLunchData = d => {
+  if (D && D.version === d.version) return;
+  D = d;
+  nameTo = new Map(d.nameMap.filter(x => x.ok).map(x => [x.from.toLowerCase(), x.to]));
+  M = d.months.map(q => {
+    const s = q.sum, mem = q.members.map((x, i) => ({ ...x, i, who: nameTo.get(x.n.toLowerCase()) || x.n }));
+    const cook = q.days.filter(x => x.a > 0), paid = mem.filter(x => x.a > 0);
+    const income = (s.collected || 0) + (s.support || 0), cost = (s.spent || 0) + (s.rice || 0);
+    const market = cook.reduce((t, x) => t + x.a, 0), lastDay = cook.length ? Math.max(...cook.map(x => x.d)) : 0;
+    return { ...q, members: mem, cook, paid, income, cost, lastDay, dim: new Date(q.y, q.m, 0).getDate(),
+      perDay: cook.length ? market / cook.length : null, perMember: paid.length ? cost / paid.length : null };
+  });
+  if (!M.length) { $('empty').hidden = false; $('app').hidden = true; return; }
+  if (S.follow || !M.some(q => q.key === S.key)) { S.key = M[M.length - 1].key; if (S.year !== 'all' && !S.key.startsWith(S.year)) S.key = latestIn(S.year); }
+  $('empty').hidden = true; $('app').hidden = false;
+  render(); sync();
+};
+window.onLunchStatus = s => { lastStatus = s.checked; ready = true; if (!D || s.version !== D.version) load('data.js'); sync(); };
+function load(src) {
+  const e = document.createElement('script');
+  e.src = src + '?t=' + Date.now(); e.onload = e.onerror = () => e.remove();
+  document.head.append(e);
+}
+/* Nút tự cập nhật: trang không tự chạy được chương trình, nên gọi liên kết tienantrua: do "Cài nút tự cập nhật.bat" đăng ký */
+let ready = false, starting = 0;
+const isLive = () => Date.now() - lastStatus < 60000;
+function autoButton() {
+  const b = $('btnAuto'), live = isLive();
+  if (live && starting) { clearInterval(starting); starting = 0; }
+  if (live && $('dlgAuto').open) $('dlgAuto').close();
+  b.hidden = !ready || WEB; b.classList.toggle('on', live); b.disabled = !!starting;
+  b.textContent = live ? L('Tự cập nhật: Bật', 'Auto-update: On') : starting ? L('Đang bật…', 'Starting…') : L('Bật tự cập nhật', 'Turn on auto-update');
+  b.title = live ? L('Bấm để kiểm tra dữ liệu mới ngay', 'Click to check for new data now') : '';
+}
+$('btnAuto').onclick = () => {
+  load('status.js');
+  if (isLive() || starting) return;
+  let n = 0;
+  starting = setInterval(() => { load('status.js'); if (++n >= 15) { clearInterval(starting); starting = 0; if (!isLive() && !$('dlgAuto').open) $('dlgAuto').showModal(); } sync(); }, 2000);
+  sync(); location.href = 'tienantrua:bat';
+};
+$('aClose').onclick = () => $('dlgAuto').close();
+setTimeout(() => { ready = true; sync(); }, 2000);
+function sync() {
+  autoButton();
+  if (!D) return;
+  const live = isLive(), t = new Date(D.updated);
+  const when = `${pad(t.getHours())}:${pad(t.getMinutes())}:${pad(t.getSeconds())}${L(' ngày ', ', ')}${dm(t.getDate(), t.getMonth() + 1)}${L('/', ' ')}${t.getFullYear()}`;
+  const html = `${L('Cập nhật lần cuối', 'Last updated')}: <b>${when}</b>` + (WEB ? '' : '<br>') + (WEB ? '' : live ? L('Đang theo dõi file Excel', 'Watching the Excel files') : `<span class="flag">${ICON.warn}${L('Tự cập nhật đang tắt', 'Auto-update is off')}</span>`);
+  if ($('sync').dataset.h !== html) { $('sync').innerHTML = html; $('sync').dataset.h = html; }
+}
+if (!WEB) { load('data.js'); load('status.js'); }
+if (!WEB) setInterval(() => { load('status.js'); sync(); }, 10000);
+if (!WEB && location.protocol === 'https:') setTimeout(() => { if (D) return; const e = $('empty');
+  e.dataset.vi = 'Trang này thiếu số liệu. Người đăng cần dùng file index.html trong thư mục Dashboard\\Web-co-mat-khau.'; e.dataset.en = 'This page has no data. The publisher needs to upload index.html from the Dashboard\\Web-co-mat-khau folder.'; applyLang(); $('sync').textContent = ''; }, 4000);
+
+/* ---------- Bộ lọc ---------- */
+const latestIn = y => { const l = M.filter(q => y === 'all' || String(q.y) === y); return (l[l.length - 1] || M[M.length - 1]).key; };
+const inYear = () => M.filter(q => S.year === 'all' || String(q.y) === S.year);
+const cur = () => M.find(q => q.key === S.key);
+const prevOf = q => M.find(x => x.y * 12 + x.m === q.y * 12 + q.m - 1);
+const teamOk = x => S.team === 'all' || keyOf(x.t) === S.team;
+function options(el, list, val) {
+  el.innerHTML = list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
+  el.value = val;
+}
+function pick(key) { S.key = key; S.follow = key === M[M.length - 1].key; render(); }
+$('fYear').onchange = e => { S.year = e.target.value; if (S.year !== 'all' && !S.key.startsWith(S.year)) { S.key = latestIn(S.year); S.follow = S.key === M[M.length - 1].key; } render(); };
+$('fMonth').onchange = e => pick(e.target.value);
+$('fTeam').onchange = e => { S.team = e.target.value; render(); };
+$('q').oninput = e => { S.q = e.target.value; renderMembers(); };
+$('btnPrint').onclick = () => window.print();
+function renderFilters(q) {
+  options($('fYear'), [['all', L('Tất cả', 'All')], ...[...new Set(M.map(x => x.y))].map(y => [String(y), String(y)])], S.year);
+  options($('fMonth'), inYear().slice().reverse().map(x => [x.key, lab(x)]), S.key);
+  const t = new Map(); q.members.forEach(x => { if (x.t && !t.has(keyOf(x.t))) t.set(keyOf(x.t), x.t); });
+  if (S.team !== 'all' && !t.has(S.team)) S.team = 'all';
+  options($('fTeam'), [['all', L('Tất cả', 'All')], ...[...t].sort((a, b) => a[1].localeCompare(b[1], 'vi'))], S.team);
+}
+
+/* ---------- Biểu đồ ---------- */
+const W = el => Math.max(280, el.clientWidth || 700);
+function ticks(lo, hi, n = 4) {
+  const raw = (hi - lo) / n || 1, p = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= raw);
+  const out = []; for (let v = Math.floor(lo / st) * st; v < hi + st * .999; v += st) out.push(Math.round(v)); return out;
+}
+const bar = (x, w, y0, y1, fill) => { // đầu cột bo 4px, chân cột vuông
+  const h = Math.abs(y1 - y0); if (h < .5) return '';
+  const r = Math.min(4, w / 2, h), s = y1 < y0 ? 1 : -1;
+  return `<path d="M${x} ${y0}V${y1 + s * r}Q${x} ${y1} ${x + r} ${y1}H${x + w - r}Q${x + w} ${y1} ${x + w} ${y1 + s * r}V${y0}Z" fill="${fill}"/>`;
+};
+const tipRow = (a, b) => `<span>${esc(a)}<b style="margin:0">${esc(b)}</b></span>`;
+function frame(el, { h, lo, hi, n, label, tickFmt, xText, tip, onPick, selected, body, title }) {
+  const w = W(el), ml = 46, R = 8, T = 22, B = 26, tk = ticks(lo, hi), y0 = tk[0], y1 = tk[tk.length - 1];
+  const Y = v => T + (h - T - B) * (1 - (v - y0) / (y1 - y0)), bw = (w - ml - R) / n, X = i => ml + bw * i;
+  let s = `<svg class="chart" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(title)}">`;
+  tk.forEach(v => s += `<line x1="${ml}" x2="${w - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--${v === 0 ? 'axis' : 'grid'})"/><text x="${ml - 8}" y="${Y(v) + 4}" text-anchor="end">${v === 0 ? '0' : tickFmt(v)}</text>`);
+  const step = Math.ceil(label / bw);
+  for (let i = 0; i < n; i++) if ((n - 1 - i) % step === 0) s += `<text x="${X(i) + bw / 2}" y="${h - 7}" text-anchor="middle">${esc(xText(i))}</text>`;
+  s += body({ X, Y, bw, w, ml, R, T });
+  for (let i = 0; i < n; i++) {
+    const t = tip(i);
+    s += `<rect class="band${onPick ? ' pick' : ''}${selected === i ? ' sel' : ''}" style="${selected === i ? 'opacity:.9' : ''}" x="${X(i)}" y="${T - 8}" width="${bw}" height="${h - T - B + 8}" tabindex="0" ${onPick ? `role="button" data-pick="${i}"` : 'role="img"'} data-tip="${esc(t)}" aria-label="${esc(t.replace(/<\/b>|<\/span>/g, '. ').replace(/<[^>]+>/g, ' '))}"/>`;
+  }
+  el.innerHTML = s + '</svg>';
+  if (onPick) el.querySelectorAll('[data-pick]').forEach(r => { const go = () => onPick(+r.dataset.pick); r.onclick = go; r.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; });
+}
+const tipEl = $('tip');
+function showTip(t, x, y) {
+  tipEl.innerHTML = t.dataset.tip; tipEl.style.display = 'block';
+  const r = tipEl.getBoundingClientRect();
+  tipEl.style.left = Math.max(8, Math.min(x + 14, innerWidth - r.width - 8)) + 'px';
+  tipEl.style.top = (y - r.height - 12 < 8 ? y + 18 : y - r.height - 12) + 'px';
+}
+document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); t ? showTip(t, e.clientX, e.clientY) : tipEl.style.display = 'none'; });
+document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (t && t.matches(':focus-visible')) { const r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.top + 20); } });
+document.addEventListener('focusout', () => tipEl.style.display = 'none');
+
+function renderCharts(q) {
+  const Q = inYear(), sel = Q.findIndex(x => x.key === S.key), go = i => pick(Q[i].key);
+  const xt = i => S.year === 'all' ? pad(Q[i].m) + '/' + String(Q[i].y).slice(2) : L('T' + Q[i].m, MON[Q[i].m - 1]);
+  const common = { n: Q.length, label: 44, xText: xt, onPick: go, selected: sel };
+  frame($('cFlow'), { ...common, h: 270, lo: 0, hi: Math.max(...Q.map(x => Math.max(x.income, x.cost))), title: L('Thu và chi theo tháng', 'Income and spending by month'), tickFmt: mil,
+    tip: i => `<b>${lab(Q[i])}</b>` + tipRow(L('Thu', 'Income'), vnd(Q[i].income)) + (Q[i].sum.support ? tipRow(L('  trong đó hỗ trợ', '  of which support'), vnd(Q[i].sum.support)) : '') + tipRow(L('Chi', 'Spending'), vnd(Q[i].cost)) + tipRow(L('Chênh lệch', 'Difference'), vnd(Q[i].income - Q[i].cost)),
+    body: ({ X, Y, bw }) => { const b = Math.max(2, Math.min(18, (bw * .72 - 2) / 2)); return Q.map((x, i) => { const c = X(i) + bw / 2; return bar(c - b - 1, b, Y(0), Y(x.income), 'var(--in)') + bar(c + 1, b, Y(0), Y(x.cost), 'var(--out)'); }).join(''); } });
+  const F = Q.map(x => x.sum.closing ?? 0), top = F.indexOf(Math.max(...F));
+  frame($('cFund'), { ...common, h: 230, lo: Math.min(0, ...F), hi: Math.max(1e6, ...F), title: L('Quỹ còn lại cuối tháng', 'Fund balance at month end'), tickFmt: mil,
+    tip: i => `<b>${lab(Q[i])}</b>` + tipRow(L('Còn dư quỹ', 'Fund balance'), vnd(Q[i].sum.closing)) + (F[i] < 0 ? L('Âm quỹ', 'Negative fund') : ''),
+    body: ({ X, Y, bw }) => { const b = Math.min(24, bw * .62); return Q.map((x, i) => { const c = X(i) + bw / 2, neg = F[i] < 0;
+      const show = i === top || i === Q.length - 1 || (neg && bw >= 30);
+      return bar(c - b / 2, b, Y(0), Y(F[i]), neg ? 'var(--critical)' : 'var(--in)') + (show ? `<text class="val" text-anchor="middle" x="${c}" y="${neg ? Y(F[i]) + 14 : Y(F[i]) - 6}">${dec(F[i] / 1e6)}</text>` : ''); }).join(''); } });
+
+  const vals = q.cook.map(x => x.a), by = new Map(q.days.map(x => [x.d, x]));
+  $('daySub').textContent = q.perDay ? L(`Tháng ${lab(q)}: ${q.cook.length} ngày có nấu`, `${lab(q)}: ${plural(q.cook.length, 'cooking day', 'cooking days')}`) + (q.lastDay < q.dim ? L(', ngày chi gần nhất là ', ', latest spending on ') + dm(q.lastDay, q.m) : '') : L('Chưa có số tiền theo ngày.', 'No daily amounts yet.');
+  frame($('cDays'), { h: 240, lo: 0, hi: Math.max(1e5, ...vals), n: q.dim, label: 24, xText: i => i + 1, title: L('Tiền chợ từng ngày', 'Daily groceries'), tickFmt: mil,
+    tip: i => { const x = by.get(i + 1); return `<b>${dm(i + 1, q.m)}${L('/', ' ')}${q.y}</b>` + (x && x.a != null ? tipRow(L('Tiền chợ', 'Groceries'), vnd(x.a)) : L('Chưa có dữ liệu', 'No data')) + (x?.m ? `<div>${esc(x.m)}</div>` : '') + (x?.n ? `<div class="muted">${esc(x.n)}</div>` : ''); },
+    body: ({ X, Y, bw, w, ml: l, R }) => { const b = Math.min(24, bw * .66);
+      let s = Array.from({ length: q.dim }, (_, i) => { const x = by.get(i + 1); return x?.a > 0 ? bar(X(i) + (bw - b) / 2, b, Y(0), Y(x.a), 'var(--out)') : ''; }).join('');
+      if (q.perDay) s += `<line x1="${l}" x2="${w - R}" y1="${Y(q.perDay)}" y2="${Y(q.perDay)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${w - R}" y="12" text-anchor="end">- - ${L('Trung bình', 'Average')} ${vnd(q.perDay)}</text>`;
+      return s; } });
+
+  const line = (el, get, title, unit) => { const v = Q.map(get), ok = v.filter(x => x != null); if (!ok.length) { el.textContent = L('Chưa có dữ liệu.', 'No data yet.'); return; }
+    const hi = Math.max(...ok);
+    frame(el, { ...common, h: 210, lo: 0, hi, title, tickFmt: hi < 2e6 ? x => grp(x / 1000) + 'k' : mil, tip: i => `<b>${lab(Q[i])}</b>` + tipRow(unit, vnd(v[i])),
+      body: ({ X, Y, bw }) => { let d = '', pen = 'M'; v.forEach((y, i) => { if (y == null) { pen = 'M'; return; } d += `${pen}${X(i) + bw / 2} ${Y(y)}`; pen = 'L'; });
+        const i = Q.length - 1, dot = j => v[j] == null ? '' : `<circle cx="${X(j) + bw / 2}" cy="${Y(v[j])}" r="4.5" fill="var(--trend)" stroke="var(--surface)" stroke-width="2"/>`;
+        return `<path d="${d}" fill="none" stroke="var(--trend)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + dot(i) + (sel >= 0 && sel !== i ? dot(sel) : '') + (v[i] != null ? `<text class="val" text-anchor="end" x="${X(i) + bw}" y="${Math.max(12, Y(v[i]) - 11)}">${vnd(v[i])}</text>` : ''); } }); };
+  line($('cPerDay'), x => x.perDay, L('Tiền chợ trung bình mỗi ngày có nấu', 'Average groceries per cooking day'), L('Mỗi ngày', 'Per day'));
+  line($('cPerMember'), x => x.perMember, L('Chi bình quân mỗi member đóng tiền', 'Average spending per paying member'), L('Mỗi member', 'Per member'));
+}
+
+/* ---------- Nội dung ---------- */
+function delta(a, b, p, fmt = vnd) {
+  if (!p || a == null || b == null) return p ? L(`Tháng ${lab(p)} không có số`, `No figure for ${lab(p)}`) : L('Không có tháng trước để so sánh', 'No previous month to compare');
+  if (a === b) return L(`Bằng tháng ${lab(p)}`, `Same as ${lab(p)}`);
+  const pct = b > 0 && a >= 0 && a <= b * 3 ? ` (${dec(Math.abs(a - b) / b * 100)}%)` : '';
+  return `${a > b ? '▲' : '▼'} ${fmt(Math.abs(a - b))}${pct}`;
+}
+function renderTiles(q) {
+  const p = prevOf(q), s = q.sum, ps = p?.sum || {}, tm = S.team !== 'all', name = tm ? $('fTeam').selectedOptions[0].textContent : '';
+  const sum = x => x.members.filter(teamOk).reduce((t, m) => t + (m.a || 0), 0), cnt = x => x.paid.filter(teamOk).length;
+  const cmp = p ? !tm || p.members.some(teamOk) : false, pt = cmp ? p : null;
+  const T = (k, v, d) => `<div class="card tile"><div class="k">${esc(k)}</div><div class="v">${v}</div><div class="d">${esc(d)}</div></div>`;
+  const neg = s.closing < 0;
+  $('tiles').innerHTML = `<div class="card tile hero"><div class="k">${L('Còn dư quỹ tháng', 'Fund balance,')} ${lab(q)}</div><div class="v">${vnd(s.closing)}</div><div class="d">${neg ? `<span class="flag">${ICON.error}${L('Âm quỹ', 'Negative fund')}</span> ` : ''}${esc(delta(s.closing, ps.closing, p))}</div>${p ? `<div class="d">${L(`So với tháng ${lab(p)}, tương tự ở các ô bên cạnh`, `Compared with ${lab(p)}, as in the other tiles`)}</div>` : ''}</div>`
+    + T(L('Đóng mới', 'New payments') + (tm ? `, team ${name}` : ''), vnd(tm ? sum(q) : s.collected), tm ? delta(sum(q), pt && sum(pt), pt) : delta(s.collected, ps.collected, p))
+    + T(L('Hỗ trợ', 'Support'), vnd(s.support || 0), delta(s.support || 0, ps.support || 0, p))
+    + T(L('Member đã đóng', 'Members paid') + (tm ? `, team ${name}` : ''), cnt(q), delta(cnt(q), pt && cnt(pt), pt, x => L(x + ' người', plural(x, 'person', 'people'))))
+    + T(L('Tổng chi (tiền chợ)', 'Total spent (groceries)'), vnd(s.spent), delta(s.spent, ps.spent, p)) + T(L('Tiền gạo', 'Rice'), vnd(s.rice), delta(s.rice, ps.rice, p))
+    + T(L('Chi bình quân mỗi member', 'Average spending per member'), vnd(q.perMember), delta(q.perMember, p?.perMember, p));
+  const notes = [];
+  if (q === M[M.length - 1] && q.lastDay < q.dim) notes.push(L(`Tháng ${lab(q)} mới có tiền chợ đến ngày ${dm(q.lastDay, q.m)}, nên số chi và số dư có thể còn thay đổi.`, `${lab(q)} has groceries only up to ${dm(q.lastDay, q.m)}, so spending and balance may still change.`));
+  if (q.stale) notes.push(L(`File tháng ${lab(q)} đang lỗi. Đây là số liệu của lần đọc thành công trước.`, `The ${lab(q)} file has an error. These figures are from the last successful read.`));
+  if (tm) notes.push(L('Bộ lọc team chỉ áp dụng cho “Đóng mới”, “Member đã đóng” và danh sách member. Tiền chi và quỹ là số chung cả bếp.', 'The team filter applies only to “New payments”, “Members paid” and the member list. Spending and fund figures cover the whole kitchen.'));
+  $('monthNote').innerHTML = notes.map(n => `<div class="note">${ICON[q.stale ? 'warn' : 'info']}<span>${esc(n)}</span></div>`).join('');
+}
+function renderInsights(q) {
+  const p = prevOf(q), s = q.sum, o = [], diff = q.income - q.cost;
+  o.push(L(`Tháng ${lab(q)} thu ${vnd(q.income)}${s.support ? ` (có ${vnd(s.support)} hỗ trợ)` : ''} và chi ${vnd(q.cost)}, ${diff >= 0 ? 'thu nhiều hơn chi' : 'chi nhiều hơn thu'} ${vnd(Math.abs(diff))}.`,
+    `In ${lab(q)}, income was ${vnd(q.income)}${s.support ? ` (including ${vnd(s.support)} support)` : ''} and spending was ${vnd(q.cost)}: ${diff >= 0 ? 'income exceeded spending' : 'spending exceeded income'} by ${vnd(Math.abs(diff))}.`));
+  if (p?.perDay && q.perDay) { const c = (q.perDay / p.perDay - 1) * 100; const same = Math.abs(c) < .05, pc = dec(Math.abs(c)) + '%'; o.push(L(`Tiền chợ trung bình ${vnd(q.perDay)} mỗi ngày có nấu, ${same ? 'bằng' : (c > 0 ? 'tăng ' : 'giảm ') + pc + ' so với'} tháng ${lab(p)}.`, `Groceries averaged ${vnd(q.perDay)} per cooking day, ${same ? 'the same as' : (c > 0 ? 'up ' : 'down ') + pc + ' from'} ${lab(p)}.`)); }
+  if (s.closing != null) o.push(s.closing < 0 ? L(`Cuối tháng quỹ âm ${vnd(-s.closing)}.`, `The fund ended the month ${vnd(-s.closing)} in the negative.`) : L('Quỹ còn ', 'The fund has ') + vnd(s.closing) + L('', ' left') + (s.support ? L('; không tính khoản hỗ trợ trong tháng thì là ', '; without this month’s support it would be ') + vnd(s.closing - s.support) : '') + '.');
+  const none = q.members.length - q.paid.length;
+  o.push(L(`${q.paid.length} member đã đóng tiền` + (none ? `, ${none} người trong danh sách chưa ghi nhận thu.` : ', không ai trong danh sách bị trống số tiền.'),
+    `${plural(q.paid.length, 'member has', 'members have')} paid` + (none ? `; ${plural(none, 'person', 'people')} on the list with no payment recorded.` : '; nobody on the list has a blank amount.')));
+  if (q.cook.length) { const x = q.cook.reduce((a, b) => b.a > a.a ? b : a); o.push(L(`Ngày chi cao nhất là ${dm(x.d, q.m)} với ${vnd(x.a)}.`, `The highest-spending day was ${dm(x.d, q.m)}, at ${vnd(x.a)}.`)); }
+  $('insights').innerHTML = o.map(x => `<li>${esc(x)}</li>`).join('');
+}
+const table = (head, rows) => `<table><thead><tr>${head.map(([t, c]) => `<th class="${c || ''}">${t}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((v, i) => `<td class="${head[i][1] || ''}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+function renderTables(q) {
+  $('tMonths').innerHTML = table([[L('Tháng', 'Month'), 'nw'], [L('Dư tháng trước', 'Opening'), 'num'], [L('Đóng mới', 'New payments'), 'num'], [L('Hỗ trợ', 'Support'), 'num'], [L('Tổng chi', 'Total spent'), 'num'], [L('Tiền gạo', 'Rice'), 'num'], [L('Còn dư quỹ', 'Fund balance'), 'num'], [L('Member đóng', 'Paid'), 'num'], [L('Chợ/ngày nấu', 'Per cooking day'), 'num'], [L('Chi/member', 'Per member'), 'num']],
+    inYear().slice().reverse().map(x => [lab(x), vnd(x.sum.opening), vnd(x.sum.collected), vnd(x.sum.support), vnd(x.sum.spent), vnd(x.sum.rice), vnd(x.sum.closing), x.paid.length, vnd(x.perDay), vnd(x.perMember)]));
+  $('hUse').textContent = L('Sử dụng tiền tháng ', 'How money was used, ') + lab(q);
+  $('useSub').textContent = L('Tổng cộng ', 'Total ') + vnd(q.cost);
+  const parts = [[L('Tiền chợ', 'Groceries'), q.sum.spent || 0, 'var(--market)', '#10233b'], [L('Tiền gạo', 'Rice'), q.sum.rice || 0, 'var(--rice)', '#fff']], tot = q.cost || 1;
+  $('segUse').innerHTML = `<div class="seg">${parts.filter(x => x[1] > 0).map(([n, v, c, ink]) => `<div tabindex="0" role="img" style="flex:${v} 0 0;background:${c};color:${ink}" data-tip="${esc(`<b>${n}</b>` + tipRow(L('Số tiền', 'Amount'), vnd(v)) + tipRow(L('Tỷ lệ', 'Share'), dec(v / tot * 100) + '%'))}" aria-label="${n}: ${vnd(v)}">${v / tot > .06 ? dec(v / tot * 100) + '%' : ''}</div>`).join('')}</div>
+    <div class="legend" style="margin:10px 0 0">${parts.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n}: ${vnd(v)}</span>`).join('')}</div>`
+    + (q.extra.length ? `<p class="sub" style="margin:8px 0 0">${L('Tiền chợ gồm khoản không gắn ngày', 'Groceries include items without a date')}: ${q.extra.map(x => esc(x.label) + ' ' + vnd(x.a)).join('; ')}.</p>` : '');
+  const dh = [[L('Ngày', 'Date'), 'nw'], [L('Số tiền', 'Amount'), 'num'], [L('Thực đơn', 'Menu')], [L('Ghi chú', 'Note')]], dr = x => [dm(x.d, q.m), x.a == null ? `<span class="muted">${L('Chưa có', 'None yet')}</span>` : vnd(x.a), esc(x.m), esc(x.n)];
+  $('tDays').innerHTML = table(dh, q.days.map(dr));
+  $('tTop').innerHTML = table(dh.slice(0, 3), q.cook.slice().sort((a, b) => b.a - a.a).slice(0, 5).map(x => { const r = dr(x); if (!x.m) r[2] = `<span class="muted">${L('Không ghi thực đơn', 'No menu recorded')}</span>`; return r.slice(0, 3); }));
+}
+const dVN = d => { if (!d) return ''; const [y, m, k] = d.split('-').map(Number); return dm(k, m) + L('/', ' ') + y; };
+const paidCell = x => x.a > 0 ? vnd(x.a) : `<span class="muted">${L('Chưa ghi nhận thu', 'No payment recorded')}</span>`;
+const dateCell = x => x.d ? `<span title="${L('Trong file ghi', 'In the file')}: ${esc(x.p)}">${dVN(x.d)}</span>` : esc(x.p);
+function renderMembers() {
+  const q = cur(), needle = S.q.trim().toLowerCase(), fold = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  $('hMembers').textContent = L('Danh sách member tháng ', 'Members, ') + lab(q);
+  const list = q.members.filter(teamOk).filter(x => !needle || fold([x.who, x.n, x.g].join(' ')).includes(fold(needle)));
+  const val = { stt: x => x.i, name: x => x.who, team: x => x.t, pay: x => x.a || 0, date: x => x.d || '9999', note: x => x.g }[S.sort];
+  list.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'string' ? x.localeCompare(y, 'vi') : x - y) * S.dir || a.i - b.i; });
+  const sum = list.reduce((t, x) => t + (x.a || 0), 0);
+  $('memCount').textContent = L(`${list.length} người, tổng `, `${plural(list.length, 'person', 'people')}, total `) + vnd(sum);
+  const H = (k, t, c) => [`<button data-sort="${k}">${t}${S.sort === k ? (S.dir > 0 ? ' ▲' : ' ▼') : ''}</button>`, c];
+  $('tMembers').innerHTML = list.length ? table([H('stt', L('STT', 'No.'), 'num'), H('name', L('Họ tên', 'Name')), H('team', q.isTeam ? 'Team' : 'Site', 'nw'), H('pay', L('Số tiền', 'Amount'), 'num'), H('date', L('Ngày đóng', 'Paid on'), 'nw'), H('note', L('Ghi chú', 'Note'))],
+    list.map(x => [x.i + 1, `<button class="link" data-who="${esc(x.who)}">${esc(x.who)}</button>`, esc(x.t), paidCell(x), dateCell(x), esc(x.g)])) : `<p class="muted">${L('Không tìm thấy member phù hợp.', 'No matching members.')}</p>`;
+}
+$('tMembers').onclick = e => {
+  const s = e.target.closest('[data-sort]'), w = e.target.closest('[data-who]');
+  if (s) { S.dir = S.sort === s.dataset.sort ? -S.dir : 1; S.sort = s.dataset.sort; renderMembers(); $('tMembers').querySelector(`[data-sort="${S.sort}"]`).focus(); }
+  if (w) { S.person = w.dataset.who; renderPerson(); $('dlg').showModal(); }
+};
+$('dClose').onclick = () => $('dlg').close();
+$('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
+function renderPerson() {
+  if (!S.person) return;
+  const k = S.person.toLowerCase(), rows = [];
+  M.forEach(q => q.members.forEach(x => { if (x.who.toLowerCase() === k) rows.push([q, x]); }));
+  $('dName').textContent = S.person;
+  const rel = D.nameMap.filter(x => !x.ok && (x.to.toLowerCase() === k || x.from.toLowerCase() === k)).map(x => x.to.toLowerCase() === k ? x.from : x.to);
+  $('dSub').textContent = [rows.filter(r => r[1].a > 0).length].map(n => L(`${n} tháng có đóng tiền, tổng `, `Paid in ${plural(n, 'month', 'months')}, total `))[0] + vnd(rows.reduce((t, r) => t + (r[1].a || 0), 0)) + '.' + (rel.length ? L(` Có thể cũng là: ${rel.join(', ')} (chưa xác nhận, chưa cộng vào).`, ` Possibly also: ${rel.join(', ')} (not confirmed, not included).`) : '');
+  $('dBody').innerHTML = table([[L('Tháng', 'Month'), 'nw'], [L('Số tiền', 'Amount'), 'num'], [L('Ngày đóng', 'Paid on'), 'nw'], [L('Ghi chú', 'Note')]], rows.reverse().map(([q, x]) => [lab(q), paidCell(x), dateCell(x), esc([x.g, x.n !== S.person ? `${L('trong file', 'in the file')}: ${x.n}` : ''].filter(Boolean).join('; '))]));
+}
+function renderChecks() {
+  const rank = { error: 0, warn: 1, info: 2 }, c = D.checks.slice().sort((a, b) => rank[a.level] - rank[b.level] || b.key.localeCompare(a.key));
+  $('checks').innerHTML = c.length ? c.map(x => `<li>${ICON[x.level]}<span class="nw muted">${x.key ? lab({ y: x.key.slice(0, 4), m: +x.key.slice(5) }) : L('Chung', 'General')}</span><div><b style="font-weight:600">${esc(tr(x.title))}</b><br>${esc(tr(x.text))}</div></li>`).join('') : `<li style="display:block">${L('Không phát hiện chỗ lệch nào.', 'No mismatches found.')}</li>`;
+  const w = D.nameMap.filter(x => !x.ok), ok = D.nameMap.length - w.length;
+  $('mapBox').hidden = !D.nameMap.length;
+  $('mapSum').textContent = L(`Ghép tên member: ${w.length} cặp chờ xác nhận, ${ok} cặp đã xác nhận`, `Member name matching: ${plural(w.length, 'pair', 'pairs')} awaiting confirmation, ${ok} confirmed`);
+  $('tMap').innerHTML = table([[L('Tên trong file', 'Name in file')], [L('Tên đầy đủ', 'Full name')], [L('Trạng thái', 'Status'), 'nw'], [L('Căn cứ', 'Basis')]], D.nameMap.map(x => [esc(x.from), esc(x.to), x.ok ? L('Đã xác nhận', 'Confirmed') : L('Chờ xác nhận', 'Awaiting confirmation'), esc(tr(x.why))]));
+}
+function render() {
+  const q = cur(); $('title').textContent = L('Tiền ăn trưa site, tháng ', 'Site Lunch Report, ') + lab(q);
+  renderFilters(q); renderTiles(q); renderInsights(q); renderCharts(q); renderTables(q); renderMembers(); renderChecks(); renderPerson();
+}
+/* ---------- Mở khóa bản đăng web: PBKDF2-SHA256, AES-256-CBC, HMAC-SHA256 ---------- */
+async function unlock(pw) {
+  const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), c = crypto.subtle, iv = b(ENC.iv), data = b(ENC.data);
+  const base = await c.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = await c.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b(ENC.salt), iterations: ENC.n }, base, 512);
+  const mac = await c.importKey('raw', bits.slice(32), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  const signed = new Uint8Array(iv.length + data.length); signed.set(iv); signed.set(data, iv.length);
+  if (!await c.verify('HMAC', mac, b(ENC.mac), signed)) return null;
+  const key = await c.importKey('raw', bits.slice(0, 32), 'AES-CBC', false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await c.decrypt({ name: 'AES-CBC', iv }, key, data)));
+}
+if (WEB) {
+  $('empty').hidden = true; $('lock').hidden = false; $('pw').focus();
+  if (!window.crypto?.subtle) { lockState = 'old'; lockText(); }
+  $('lock').onsubmit = async e => {
+    e.preventDefault(); if (lockState === 'busy' || !window.crypto?.subtle) return;
+    lockState = 'busy'; lockText(); let d = null;
+    try { d = await unlock($('pw').value.trim()); } catch (x) { console.error(x); }
+    lockState = d ? '' : 'wrong'; lockText();
+    if (!d) { $('pw').select(); return; }
+    $('pw').value = ''; $('lock').hidden = true; window.onLunchData(d);
+  };
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => D && M.length && renderCharts(cur()), 150); });
+</script>
+</body>
+</html>
